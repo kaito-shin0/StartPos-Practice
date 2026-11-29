@@ -1,0 +1,36 @@
+name: Build Android64 Mod
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "**"
+
+jobs:
+  build:
+    name: Android64 / Geode 6.0.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test tracking and flukes
+        run: bash tests/run-tests.sh
+
+      - name: Build the mod
+        id: build
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          sdk: given
+          cli: v4.0.2
+          target: Android64
+          android-ndk-version: 29.0.14206865
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StartPos-Practice-Android64
+          path: ${{ steps.build.outputs.build-output }}
+          if-no-files-found: error

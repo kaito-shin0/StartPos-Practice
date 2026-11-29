@@ -1,0 +1,26 @@
+{
+  "embeds": [{
+    "title": "Run 2 complete",
+    "description": "System Split SP\nLocal level | All 2 tracked runs",
+    "color": 5436040,
+    "fields": [{
+      "name": "All-run totals",
+      "value": "**84 attempts** | **73 deaths**\n**7m 14s** played | 15/15 sessions done",
+      "inline": false
+    }, {
+      "name": "Best flukes",
+      "value": "**Fluke from 10% to 70%** (60%)\nSP1 | Run 2 | goal SP3 (30%)\n\n**Fluke from 70% to 100%** (30%)\nSP7 | Run 1 | goal SP8 (80%)\n\n**Fluke from 80% to 100%** (20%)\nSP8 | Run 1 | goal 100%",
+      "inline": false
+    }, {
+      "name": "Runs",
+      "value": "**Run 1** | 8/8 done\n38 attempts | 31 deaths | 3m 5s\n\n**Run 2** | 7/7 done\n46 attempts | 42 deaths | 4m 9s\n\n",
+      "inline": false
+    }],
+    "footer": {
+      "text": "StartPos Practice+ by KaitoShin0 | Android64"
+    }
+  }],
+  "allowed_mentions": {
+    "parse": []
+  }
+}
