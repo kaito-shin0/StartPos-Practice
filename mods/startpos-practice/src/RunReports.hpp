@@ -135,6 +135,7 @@ namespace sp {
         int number = 1;
         RunTotals totals;
         std::vector<FlukeRecord> flukes;
+        bool fromZero = false;   ///< played from 0% up to a StartPos (original level)
     };
 
     // A value snapshot: no Cocos nodes, game pointers, URL, or live Tracker references.
@@ -145,12 +146,20 @@ namespace sp {
         int levelID = 0;
         int runNumber = 1;
         bool completedViaChecklist = false;
+        bool fromZero = false;   ///< this level's runs start at 0% (original mode)
         std::vector<RunReport> runs;
+
+        // Optional second source: the level linked by the saved original ID
+        // (clone -> original, or original -> clone). Only the manual recap uses it.
+        std::string linkedName;
+        int linkedID = 0;
+        bool linkedFromZero = false;
+        std::vector<RunReport> linkedRuns;
     };
 
-    inline RunTotals sumReport(ProgressReport const& report) {
+    inline RunTotals sumRuns(std::vector<RunReport> const& runs) {
         RunTotals out;
-        for (auto const& run : report.runs) {
+        for (auto const& run : runs) {
             auto const& t = run.totals;
             out.attempts += t.attempts;
             out.deaths += t.deaths;
@@ -163,6 +172,23 @@ namespace sp {
             out.bestFluke = std::max(out.bestFluke, t.bestFluke);
         }
         return out;
+    }
+
+    inline RunTotals addTotals(RunTotals out, RunTotals const& t) {
+        out.attempts += t.attempts;
+        out.deaths += t.deaths;
+        out.seconds += t.seconds;
+        out.best = std::max(out.best, t.best);
+        out.completed += t.completed;
+        out.sessions += t.sessions;
+        out.manualChecks += t.manualChecks;
+        out.partialAttempts = out.partialAttempts || t.partialAttempts;
+        out.bestFluke = std::max(out.bestFluke, t.bestFluke);
+        return out;
+    }
+
+    inline RunTotals sumReport(ProgressReport const& report) {
+        return addTotals(sumRuns(report.runs), sumRuns(report.linkedRuns));
     }
 
     // Keeps one physical attempt attached to its original Run across auto-advance.

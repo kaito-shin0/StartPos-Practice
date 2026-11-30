@@ -121,6 +121,8 @@ void onLevelEnter(GJGameLevel* level) {
     }
     g_activeKey = key;
     auto& p = store.forLevel(key, level->m_levelName);
+    // Practice stats for this clone live under the normal level key.
+    p.statsKey = sp::levelKey(level);
     if (p.originalLevelID <= 0) {
         if (auto id = parseLevelID(Mod::get()->getSettingValue<std::string>("auto-switch-original-id"))) {
             if (editable(level) || *id != static_cast<int>(level->m_levelID)) store.link(key, static_cast<int>(*id));

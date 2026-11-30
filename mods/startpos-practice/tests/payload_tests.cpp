@@ -15,6 +15,13 @@ static std::string field(matjson::Value const& payload, std::string const& name)
     return "";
 }
 
+static std::vector<std::string> fieldValues(matjson::Value const& payload, std::string const& name) {
+    std::vector<std::string> out;
+    for (auto const& f : payload["embeds"][0]["fields"].asArray().unwrap())
+        if (f["name"].asString().unwrap() == name) out.push_back(f["value"].asString().unwrap());
+    return out;
+}
+
 static void validate(matjson::Value const& payload) {
     CHECK(payload["embeds"].asArray().unwrap().size() == 1);
     CHECK(payload["allowed_mentions"]["parse"].asArray().unwrap().empty());
@@ -89,7 +96,7 @@ int main(int argc, char** argv) {
 
     const auto manualPayload = buildPayload(manual);
     validate(manualPayload);
-    CHECK(manualPayload["embeds"][0]["title"].asString().unwrap() == "All-runs recap");
+    CHECK(manualPayload["embeds"][0]["title"].asString().unwrap() == "All-runs recap - StartPos");
     CHECK(field(manualPayload, "All-run totals").find("84 attempts") != std::string::npos);
     CHECK(field(manualPayload, "All-run totals").find("73 deaths") != std::string::npos);
     CHECK(field(manualPayload, "All-run totals").find("7m 14s") != std::string::npos);
@@ -112,8 +119,63 @@ int main(int argc, char** argv) {
     complete.runNumber = 2;
     const auto completePayload = buildPayload(complete);
     validate(completePayload);
-    CHECK(completePayload["embeds"][0]["title"].asString().unwrap() == "Run 2 complete");
+    CHECK(completePayload["embeds"][0]["title"].asString().unwrap() == "Run 2 complete - StartPos");
     CHECK(field(completePayload, "Best flukes") == flukes);
+
+    // From 0% completion gets its own title, so StartPos and original runs differ.
+    ProgressReport zeroComplete = complete;
+    zeroComplete.fromZero = true;
+    for (auto& run : zeroComplete.runs) run.fromZero = true;
+    const auto zeroPayload = buildPayload(zeroComplete);
+    validate(zeroPayload);
+    CHECK(zeroPayload["embeds"][0]["title"].asString().unwrap() == "Run 2 complete - from 0% to StartPos");
+    CHECK(zeroPayload["embeds"][0]["description"].asString().unwrap().find("From 0%") != std::string::npos);
+
+    // Combined recap: StartPos copy + linked original ID runs in one message.
+    ProgressReport combined = manual;
+    combined.fromZero = false;
+    combined.runs[0].fromZero = false;
+    combined.runs[1].fromZero = false;
+    combined.linkedName = "Original Demon";
+    combined.linkedID = 12345;
+    combined.linkedFromZero = true;
+    combined.linkedRuns = {run1};
+    combined.linkedRuns[0].number = 1;
+    combined.linkedRuns[0].fromZero = true;
+    combined.linkedRuns[0].flukes = {{1, -1, 0, 0.f, 10.f, 70.f}};
+    const auto combinedPayload = buildPayload(combined);
+    validate(combinedPayload);
+    const auto title = combinedPayload["embeds"][0]["title"].asString().unwrap();
+    CHECK(title == "All-runs recap - StartPos + from 0%");
+    const auto description = combinedPayload["embeds"][0]["description"].asString().unwrap();
+    CHECK(description.find("Original Demon") != std::string::npos);
+    CHECK(description.find("ID 12345") != std::string::npos);
+    CHECK(description.find("All 3 tracked runs combined") != std::string::npos);
+    CHECK(field(combinedPayload, "All-run totals (both levels)").find("122 attempts") != std::string::npos);
+    // Both sources kept apart: StartPos runs and from-0% runs, no mixing of "Run 1".
+    const auto sections = fieldValues(combinedPayload, "Runs");
+    CHECK(sections.size() == 1);
+    CHECK(sections[0].find("StartPos runs") != std::string::npos);
+    CHECK(sections[0].find("from 0% runs") != std::string::npos);
+    CHECK(sections[0].find("Original Demon") != std::string::npos);
+    CHECK(sections[0].find("**Run 1** | 8/8 done (StartPos)") != std::string::npos);
+    CHECK(sections[0].find("**Run 1** | 8/8 done (from 0%)") != std::string::npos);
+    // Flukes from both sides are ranked together and labelled.
+    const auto combinedFlukes = field(combinedPayload, "Best flukes");
+    CHECK(combinedFlukes.find("Fluke from 10% to 70%") != std::string::npos);
+    CHECK(combinedFlukes.find("| from 0%") != std::string::npos);
+    CHECK(combinedFlukes.find("| StartPos") != std::string::npos);
+
+    // A from-0% all-runs recap (sent on the original) gets its own title too.
+    ProgressReport zeroRecap = combined;
+    zeroRecap.levelName = "Original Demon";
+    zeroRecap.fromZero = true;
+    for (auto& run : zeroRecap.runs) run.fromZero = true;
+    zeroRecap.linkedName = "System Split SP";
+    zeroRecap.linkedRuns[0].fromZero = false;
+    const auto zeroRecapPayload = buildPayload(zeroRecap);
+    validate(zeroRecapPayload);
+    CHECK(zeroRecapPayload["embeds"][0]["title"].asString().unwrap() == "All-runs recap - StartPos + from 0%");
 
     auto original = manual;
     original.levelID = 12345;
@@ -136,5 +198,5 @@ int main(int argc, char** argv) {
         std::ofstream(std::filesystem::path(argv[1]) / "level-exit.json") << manualPayload.dump(2) << '\n';
         std::ofstream(std::filesystem::path(argv[1]) / "run-completed.json") << completePayload.dump(2) << '\n';
     }
-    std::cout << "PASS manual recap, span-ranked flukes (60% > 30% > 20%) and embed limits (" << checks << " checks)\n";
+    std::cout << "PASS manual recap, span-ranked flukes (60% > 30% > 20%), clear titles and embed limits (" << checks << " checks)\n";
 }

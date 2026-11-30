@@ -14,8 +14,8 @@ test("Discord preview shows manual recap and span-ranked flukes without sending 
   const section = page.locator("#discord");
   await section.scrollIntoViewIfNeeded();
   const preview = page.getByRole("tabpanel");
-  await expect(preview).toContainText("All-runs recap");
-  await expect(preview).toContainText("Local level | All 2 tracked runs");
+  await expect(preview).toContainText("All-runs recap - StartPos");
+  await expect(preview).toContainText("Local level | StartPos sessions | All 2 tracked runs");
   await expect(preview).toContainText("84 attempts");
   await expect(preview).toContainText("Fluke from 10% to 70% (60%)");
   await expect(preview).toContainText("Fluke from 70% to 100% (30%)");
@@ -28,7 +28,7 @@ test("Discord preview shows manual recap and span-ranked flukes without sending 
   await page.getByRole("button", { name: "Simulate Send recap", exact: true }).click();
   await expect(section.getByRole("status")).toContainText("Preview ready");
   await page.getByRole("tab", { name: "Run completed", exact: true }).click();
-  await expect(preview).toContainText("Run 2 complete");
+  await expect(preview).toContainText("Run 2 complete - StartPos");
   await expect(preview).toContainText("All 2 tracked runs");
   await page.getByRole("button", { name: "View JSON payload", exact: true }).click();
   await expect(section.locator("pre")).toContainText('"allowed_mentions"');

@@ -22,6 +22,10 @@ namespace sp {
     /// "SP3->SP5" or "SP4->100%"
     std::string sessionLinkLabel(Session const& s);
 
+    /// Runs saved for `levelKey` from an earlier visit (same process or disk).
+    /// Used to combine a StartPos copy with the level linked by its original ID.
+    std::vector<RunReport> savedRunReports(std::string const& levelKey);
+
     /// Tracks StartPos runs & sessions for one level. Persisted in the mod save folder.
     class Tracker {
     public:

@@ -1,5 +1,11 @@
 # Changelog
 
+## Next build (in source, needs a rebuild to reach the phone)
+- Discord messages now say where the run started: **Run N complete - StartPos** vs **Run N complete - from 0% to StartPos**, instead of two identical "Run N complete" titles.
+- **Send recap** is now a true all-runs recap: on a linked clone it adds the original's from-0% runs, and on a linked original it adds the clone's StartPos runs. Title: **All-runs recap - StartPos + from 0%**.
+- Combined recaps list both level names/IDs, keep StartPos runs and from-0% runs in separate labelled groups, and rank flukes from both sides together with a `StartPos` / `from 0%` tag.
+- The linked clone's practice save key is stored with the profile so its runs can be found from the original side.
+
 ## v1.10.0
 - Fixed the mobile popup overlap: separate rows for page navigation, Profile/Auto/Recap, and run controls; three readable sessions per page and viewport scaling.
 - Save an original ID with the clone's checkpoint metadata. Linked originals now use independent 0% -> SP1, 0% -> SP2, ... targets without inserting StartPos objects.

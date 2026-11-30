@@ -105,6 +105,10 @@ Decision evaluate(Profile const& profile,
     return out;
 }
 
+std::string cloneStatsKey(Profile const& profile) {
+    return profile.statsKey.empty() ? profile.key : profile.statsKey;
+}
+
 void advanceAfterSwitch(Profile& profile) {
     profile.nextRun = std::min(profile.nextRun + 1, 2000000000);
     ++profile.switches;
@@ -162,7 +166,7 @@ void ProfileStore::loadIfNeeded() {
     std::string line;
     while (std::getline(file, line)) {
         std::istringstream stream(line);
-        std::string tag, key, encodedName;
+        std::string tag, key, encodedName, encodedStats;
         Profile profile;
         int enabled = 1;
         if (!(stream >> tag)) continue;
@@ -187,6 +191,10 @@ void ProfileStore::loadIfNeeded() {
         if (!(stream >> key >> encodedName >> profile.originalLevelID
                      >> profile.nextRun >> enabled >> profile.switches)) continue;
         profile.key     = key;
+        profile.statsKey = key;
+        if (stream >> encodedStats && !encodedStats.empty() && encodedStats != "_") {
+            profile.statsKey = decodeName(encodedStats);
+        }
         profile.name    = decodeName(encodedName);
         profile.enabled = enabled != 0;
         profile.nextRun = std::max(1, profile.nextRun);
@@ -284,7 +292,8 @@ void ProfileStore::save() {
     for (auto const& [key, profile] : m_profiles) {
         file << "PROFILE " << key << ' ' << encodeName(profile.name) << ' '
              << profile.originalLevelID << ' ' << std::max(1, profile.nextRun) << ' '
-             << (profile.enabled ? 1 : 0) << ' ' << profile.switches << '\n';
+             << (profile.enabled ? 1 : 0) << ' ' << profile.switches << ' '
+             << encodeName(profile.statsKey) << '\n';
         for (auto const& point : profile.checkpoints) {
             file << "CHECKPOINT " << key << ' ' << point.index << ' ' << point.x << ' ' << point.y
                  << ' ' << point.percent << '\n';

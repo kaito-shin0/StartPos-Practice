@@ -16,6 +16,9 @@ namespace sp::autoswitch {
         int         nextRun         = 1;  // current run target (1-based)
         bool        enabled         = true;
         int         switches        = 0;  // completed auto-switches (informational)
+        // Key this clone's practice stats are saved under (sp::levelKey of the
+        // clone). Used to combine its runs into the original's all-runs recap.
+        std::string statsKey;
         // Value-only checkpoints copied from the clone. No live GameObject pointers.
         std::vector<StartPosInfo> checkpoints;
     };
@@ -56,6 +59,10 @@ namespace sp::autoswitch {
                       bool paused,
                       float playerX,
                       float spawnX);
+
+    /// Remember which practice save key this clone uses, so a recap opened
+    /// later on the original can find the clone's runs.
+    std::string cloneStatsKey(Profile const& profile);
 
     /// Increments the run target after opening the original level.
     void advanceAfterSwitch(Profile& profile);

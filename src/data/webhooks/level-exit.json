@@ -1,7 +1,7 @@
 {
   "embeds": [{
-    "title": "All-runs recap",
-    "description": "System Split SP\nLocal level | All 2 tracked runs",
+    "title": "All-runs recap - StartPos",
+    "description": "System Split SP\nLocal level | StartPos sessions | All 2 tracked runs",
     "color": 16762920,
     "fields": [{
       "name": "All-run totals",

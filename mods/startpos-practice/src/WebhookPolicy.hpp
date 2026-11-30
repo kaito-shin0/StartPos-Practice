@@ -119,15 +119,21 @@ namespace sp::discord {
 
     inline std::string reportFingerprint(ProgressReport const& r) {
         std::ostringstream out;
-        out << static_cast<int>(r.event) << ':' << r.levelKey << ':' << r.runNumber << ':';
-        for (auto const& run : r.runs) {
-            auto const& t = run.totals;
-            out << run.number << '/' << t.attempts << '/' << t.deaths << '/' << t.seconds
-                << '/' << t.bestFluke << '/' << t.completed << '/' << t.manualChecks << ';';
-            for (auto const& fluke : run.flukes) {
-                out << fluke.startPosIndex << '/' << fluke.from << '/' << fluke.goal << '/' << fluke.reached << ';';
+        out << static_cast<int>(r.event) << ':' << r.levelKey << ':' << r.runNumber << ':' << r.linkedName << ':';
+        auto addRuns = [&](std::vector<RunReport> const& runs) {
+            out << '[';
+            for (auto const& run : runs) {
+                auto const& t = run.totals;
+                out << run.number << '/' << t.attempts << '/' << t.deaths << '/' << t.seconds
+                    << '/' << t.bestFluke << '/' << t.completed << '/' << t.manualChecks << ';';
+                for (auto const& fluke : run.flukes) {
+                    out << fluke.startPosIndex << '/' << fluke.from << '/' << fluke.goal << '/' << fluke.reached << ';';
+                }
             }
-        }
+            out << ']';
+        };
+        addRuns(r.runs);
+        addRuns(r.linkedRuns);
         return out.str();
     }
 

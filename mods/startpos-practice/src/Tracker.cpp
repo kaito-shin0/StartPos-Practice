@@ -651,12 +651,15 @@ ProgressReport Tracker::snapshot(ReportEvent event, bool manual, int focusRun) c
     auto add = [&](int number, std::vector<Session> const& sessions) {
         RunReport report;
         report.number = number;
+        report.fromZero = m_originalMode;
         auto shown = displaySessions(sessions);
         report.totals = sumSessions(shown);
         // A newly auto-selected but untouched Run is not yet tracked.
         auto const& t = report.totals;
         if (!t.attempts && !t.deaths && t.seconds == 0.0 && !t.completed && t.best == 0.f) return;
         report.flukes = topFlukes(number, shown);
+        // Run N goes from SP i to SP i+N. Original (from 0%) sessions are
+        // already resolved to 0% -> that StartPos.
         for (auto& fluke : report.flukes) {
             const int target = fluke.startPosIndex + number;
             fluke.endStartPos = target < static_cast<int>(m_poses.size()) ? target : -1;
@@ -673,8 +676,62 @@ ProgressReport Tracker::snapshot(ReportEvent event, bool manual, int focusRun) c
     std::sort(out.runs.begin(), out.runs.end(), [](auto const& a, auto const& b) {
         return a.number < b.number;
     });
+    out.fromZero = m_originalMode;
     return out;
 }
+
+std::vector<RunReport> savedRunReports(std::string const& levelKey) {
+    std::vector<RunReport> out;
+    auto& store = allRecords();
+    auto it = store.find(levelKey);
+    if (it == store.end()) return out;
+
+    auto const& rec = it->second;
+    const bool fromZero = levelKey.starts_with("original-zero-");
+    auto barPercent = [&](float x, float estimate) {
+        for (auto const& [cx, cp] : rec.calibration) {
+            if (std::abs(cx - x) < 2.f) return cp;
+        }
+        return estimate;
+    };
+
+    for (auto const& [number, stored] : rec.runs) {
+        if (number < 1 || stored.empty()) continue;
+        auto shown = stored;
+        for (auto& s : shown) {
+            if (s.startPosIndex < 0) continue;
+            s.from = barPercent(s.fromX, s.from);
+            s.to = s.endStartPos >= 0 ? barPercent(s.toX, s.to) : 100.f;
+        }
+        // Saved rows already know their goal StartPos; match each fluke back
+        // to the session it came from so SP numbers stay correct.
+        std::vector<std::pair<std::pair<float, float>, int>> links;
+        for (auto const& s : shown) links.push_back({{s.from, s.to}, s.endStartPos});
+
+        RunReport report;
+        report.number = number;
+        report.fromZero = fromZero;
+        report.totals = sumSessions(shown);
+        auto const& t = report.totals;
+        if (!t.attempts && !t.deaths && t.seconds == 0.0 && !t.completed && t.best == 0.f) continue;
+        report.flukes = topFlukes(number, shown);
+        for (auto& fluke : report.flukes) {
+            fluke.endStartPos = fromZero ? number - 1 : -1;
+            for (auto const& [span, end] : links) {
+                if (std::abs(span.first - fluke.from) < 0.2f && std::abs(span.second - fluke.goal) < 0.2f) {
+                    fluke.endStartPos = end;
+                    break;
+                }
+            }
+        }
+        out.push_back(std::move(report));
+    }
+    std::sort(out.begin(), out.end(), [](auto const& a, auto const& b) {
+        return a.number < b.number;
+    });
+    return out;
+}
+
 
 void Tracker::flushPendingCompletions(int run) {
     std::vector<int> ready;

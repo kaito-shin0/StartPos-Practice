@@ -46,6 +46,7 @@ function language(path: string): CodeLang {
   if (path.endsWith(".json")) return "json";
   if (path.endsWith(".md")) return "md";
   if (path.endsWith(".yml")) return "yaml";
+  if (path.endsWith(".txt")) return "md";
   if (path.endsWith(".sh")) return "sh";
   return "cpp";
 }

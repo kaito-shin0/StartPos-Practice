@@ -671,7 +671,30 @@ void sp::sendRecapNow() {
     }
     // The player is paused, so keep the live attempt intact if they resume.
     tracker.save();
-    const auto result = sp::discord::enqueue(tracker.snapshot(sp::ReportEvent::ManualRecap), true);
+    auto report = tracker.snapshot(sp::ReportEvent::ManualRecap, false);
+
+    // All-runs recap: add every run saved on the level linked by the original
+    // ID (StartPos copy + original from 0%), whichever side we are on now.
+    auto addLinked = [&](std::string const& key, std::string const& name, int id, bool fromZero) {
+        if (key.empty() || key == report.levelKey) return;
+        auto runs = sp::savedRunReports(key);
+        if (runs.empty()) return;
+        report.linkedName = name;
+        report.linkedID = id;
+        report.linkedFromZero = fromZero;
+        report.linkedRuns = std::move(runs);
+    };
+    auto& store = sp::autoswitch::ProfileStore::get();
+    if (tracker.originalMode()) {
+        if (auto* profile = sp::autoswitch::activeProfile(); profile && profile->originalLevelID > 0) {
+            addLinked(sp::autoswitch::cloneStatsKey(*profile), profile->name, 0, false);
+        }
+    } else if (auto* profile = sp::autoswitch::activeProfile(); profile && profile->originalLevelID > 0) {
+        addLinked(store.originalStatsKey(*profile), "Original " + std::to_string(profile->originalLevelID),
+                  profile->originalLevelID, true);
+    }
+
+    const auto result = sp::discord::enqueue(std::move(report), true);
     const std::string text = sp::discord::describe(result, true);
     Notification::create(text, result == sp::discord::EnqueueResult::Queued
         ? NotificationIcon::Info : NotificationIcon::Warning)->show();

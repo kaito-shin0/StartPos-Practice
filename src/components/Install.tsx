@@ -65,6 +65,10 @@ export default function Install() {
                 If your browser saves it as <code className="font-mono text-xs">.zip</code>, rename it
                 back to <code className="font-mono text-xs">.geode</code>.
               </p>
+              <p className="mt-2">
+                The message-title split and combined recap are in the source download below and appear
+                in-game after a rebuild.
+              </p>
             </Step>
 
             <Step n={3} title="Move it into the mods folder">

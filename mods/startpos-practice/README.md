@@ -149,15 +149,34 @@ channels require an existing thread ID. No bot token is needed.
 
 | Trigger | Data included | Duplicate protection |
 | --- | --- | --- |
-| Manual **Send recap** button (`Practice+` menu) | ALL tracked Runs in this online or local/editor level | Always sends on tap (queued & rate-limited) |
+| Manual **Send recap** button (`Practice+` menu) | ALL tracked Runs in this level, plus the level linked by your saved original ID | Always sends on tap (queued & rate-limited) |
 | Run completion | All tracked Runs, including the finished attempt's fluke | First completion per Run until Reset, persisted across restarts |
 
-### Manual all-runs recap
+### Titles: StartPos vs from 0%
+
+Each message says where the run started, so the StartPos copy and the original
+played from 0% are never confused:
+
+- `Run 3 complete - StartPos`: a normal StartPos session run.
+- `Run 3 complete - from 0% to StartPos`: a linked-original run that starts at 0%.
+- `All-runs recap - StartPos` / `All-runs recap - from 0% to StartPos`: a recap of
+  one side only.
+- `All-runs recap - StartPos + from 0%`: both sides combined (see below).
+
+### Manual all-runs recap (both sides)
 
 All-runs recaps are triggered manually: pause the level, open **Practice+**, and
 tap **Send recap**. There is no automatic webhook on level exit, so leaving a
 level quietly saves your progress without posting anything until you press the
 button (or finish a Run).
+
+If the level is linked to an original ID (Practice+ -> Profile), the recap also
+includes every Run saved on the other side: on a clone it adds the original's
+from-0% runs, and on the original it adds the clone's StartPos runs. The totals
+are added together, both level names/IDs are listed, and the Runs field keeps two
+labelled groups (`StartPos runs` and `from 0% runs`) so two different "Run 1"
+entries never look like the same run. Best flukes from both sides are ranked
+together, each tagged `StartPos` or `from 0%`.
 
 ### Why a recap might be skipped (you will be told)
 
